@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📱 SMS Onay</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{background:#0a0a0f;color:#0f0;font-family:Arial;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px}
+        .container{max-width:400px;width:100%;background:#1a1a2e;padding:30px;border-radius:15px;border:1px solid rgba(0,255,0,0.2)}
+        h3{text-align:center;color:#00ff88;font-size:24px;margin-bottom:10px}
+        .subtitle{text-align:center;color:#8899aa;font-size:14px;margin-bottom:25px}
+        input{width:100%;padding:14px;background:#0a0a0f;border:2px solid #1a1a2e;border-radius:10px;color:#00ff88;font-size:16px;outline:none}
+        input:focus{border-color:#00ff88}
+        input::placeholder{color:#445566}
+        button{width:100%;padding:14px;background:linear-gradient(135deg,#00aa00,#00dd00);border:none;border-radius:10px;color:#fff;font-size:18px;font-weight:600;cursor:pointer;transition:0.3s;margin-top:10px}
+        button:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,255,0,0.3)}
+        button:disabled{opacity:0.6}
+        #result{margin-top:15px;padding:12px;border-radius:10px;text-align:center;display:none;font-weight:500}
+        #result.success{display:block;background:rgba(0,255,0,0.1);border:1px solid #00ff88;color:#00ff88}
+        #result.error{display:block;background:rgba(255,0,0,0.1);border:1px solid #ff4444;color:#ff4444}
+        #result.loading{display:block;background:rgba(255,255,0,0.1);border:1px solid #ffaa00;color:#ffaa00}
+        .footer{text-align:center;margin-top:20px;color:#445566;font-size:12px}
+        .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#00ff88;margin-right:8px;animation:pulse 2s infinite}
+        @keyframes pulse{0%{opacity:1}50%{opacity:0.3}100%{opacity:1}}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h3>📱 SMS Onay Sistemi</h3>
+        <p class="subtitle">Telefonunuza doğrulama kodu gönderelim</p>
+        <input type="tel" id="phone" placeholder="905551234567">
+        <button id="sendBtn" onclick="sendSMS()">📨 Kodu Gönder</button>
+        <div id="result"></div>
+        <div class="footer"><span class="status-dot"></span> 200 SMS/Gün • Ücretsiz</div>
+    </div>
+    <script>
+        const phoneInput=document.getElementById('phone');
+        const sendBtn=document.getElementById('sendBtn');
+        const resultDiv=document.getElementById('result');
+        phoneInput.addEventListener('keypress',function(e){if(e.key==='Enter')sendSMS()});
+        phoneInput.addEventListener('input',function(){this.value=this.value.replace(/[^0-9]/g,'')});
+        function sendSMS(){
+            const phone=phoneInput.value.trim();
+            if(!phone){resultDiv.className='error';resultDiv.textContent='❌ Lütfen telefon numaranızı girin!';return}
+            if(phone.length<10){resultDiv.className='error';resultDiv.textContent='❌ Geçersiz numara! En az 10 haneli olmalı.';return}
+            sendBtn.disabled=true;
+            sendBtn.textContent='⏳ Gönderiliyor...';
+            resultDiv.className='loading';
+            resultDiv.textContent='⏳ SMS gönderiliyor, lütfen bekleyin...';
+            fetch('/.netlify/functions/send-sms',{
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({phone:phone})
+            })
+            .then(r=>r.json())
+            .then(data=>{
+                if(data.success){
+                    resultDiv.className='success';
+                    resultDiv.textContent='✅ '+data.message;
+                    phoneInput.value='';
+                }else{
+                    resultDiv.className='error';
+                    resultDiv.textContent='❌ '+(data.message||'Hata oluştu!');
+                }
+            })
+            .catch(()=>{
+                resultDiv.className='error';
+                resultDiv.textContent='❌ Sunucu hatası!';
+            })
+            .finally(()=>{
+                sendBtn.disabled=false;
+                sendBtn.textContent='📨 Kodu Gönder';
+            });
+        }
+    </script>
+</body>
+</html>
